@@ -1,0 +1,53 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taubenlabor · Erbliche Vielfalt</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f1;color:#203a38;font:17px/1.5 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:32px 20px}h1,h2{font-family:Georgia,serif;line-height:1.12}h1{font-size:clamp(40px,7vw,76px);margin:.3em 0}h2{font-size:30px;margin:.45em 0}header{padding-bottom:16px;border-bottom:3px solid #b95f35}nav,.actions,.birds{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}button,select,textarea{font:inherit}button,select{padding:9px 13px;border-radius:6px;border:1px solid #748781;background:white;color:inherit;cursor:pointer}button[aria-pressed=true],button.run{background:#204d46;color:white}article,details{background:white;border:1px solid #d5dbd2;border-radius:10px;padding:18px;margin:14px 0}summary{cursor:pointer;font-weight:650}code{font-size:1.05em;background:#eff2ec;padding:2px 5px}textarea{width:100%;min-height:64px;padding:10px}figure{margin:0;flex:1 1 135px;max-width:205px;background:#f6f4eb;border-radius:8px;padding:8px}svg{width:100%;height:83px}figcaption{font-size:.88rem}a{color:#225e53}label{display:block;margin-top:10px}#result{border-left:4px solid #b95f35;padding-left:15px}small{color:#495e57}
+</style><main><header><a href="../../../index.html">Unterrichtsportal</a><h1>Taubenlabor</h1><p>Wie kommt es, dass selbst in einer Generation so große Merkmalsunterschiede auftreten?</p></header>
+<p>Lest den Buchtext. Wählt für jeden Vorgang den passenden Versuch, notiert eine Vorhersage und prüft sie am Modell.</p><nav aria-label="Versuche"></nav>
+<article><h2 id="title"></h2><p id="task"></p><div id="controls"></div><label>Meine Vorhersage<textarea id="prediction" placeholder="Ich erwarte …, weil …"></textarea></label><div class="actions"><button class="run" id="run"></button><button id="reset">Versuch zurücksetzen</button></div><div id="result" aria-live="polite"></div></article>
+<details><summary>So liest du das Taubenmodell</summary><p>Beide Eltern haben dieselben Modellgenotypen. Auf Chromosomenpaar 1 liegen zwei Genorte für Gefiederfarbe und Flügelzeichnung in der Anordnung <code>AB / ab</code>. Auf Paar 2 liegt ein Genort für die Haube <code>C / c</code>. Groß- und Kleinbuchstaben bezeichnen Allele. Im vereinfachten Modell bewirken A graues Gefieder, B eine Flügelbinde und C eine Haube, sobald mindestens eine Kopie vorhanden ist. aa ergibt helles Gefieder, bb einen ungebänderten Flügel und cc einen glatten Kopf.</p><p>Die Merkmalszuordnung ist für diese Untersuchung erfunden. Die Zeichnungen zeigen Modelltauben. Das Modell blendet Umwelteinflüsse aus.</p></details>
+<script>
+const trials=[
+ ['Interchromosomale Rekombination','Verfolge ein homologes Chromosomenpaar mit AB und ab sowie ein zweites mit C und c. Welche Allelkombinationen erwartest du in den Keimzellen aus mehreren Meiosen ohne Crossing-over?','Meiose durchspielen'],
+ ['Intrachromosomale Rekombination','Auf einem homologen Chromosom liegen A und B, auf dem anderen a und b. Vergleiche die vier Produkte einer Meiose mit und ohne Austausch zwischen den Genorten.','Chromatiden vergleichen'],
+ ['Mutation','Untersuche einen kurzen DNA-Modellabschnitt des Allels A in einer Vorläuferzelle der Keimbahn. Sage voraus, wie sich die Basenfolge beim gewählten Ereignis ändert.','Mutation auslösen'],
+ ['Geschwister','Beide Eltern besitzen AB / ab und C / c. Erzeuge vier Nachkommen derselben Eltern. Begründe am Erbgang, weshalb sie unterschiedlich oder ähnlich aussehen können.','Vier Geschwister erzeugen']
+];
+const el=id=>document.getElementById(id);
+let current=0;
+const states=trials.map(()=>({note:'',result:'',setting:0,seen:[]}));
+const choices=[[],['Ohne Crossing-over','Ein Crossing-over zwischen A und B'],['Basenaustausch','Einfügen einer Base','Verlust einer Base'],[]];
+function gametes(cross,orientation){
+ const first=cross?['AB','Ab','aB','ab']:['AB','AB','ab','ab'];
+ return first.map((hap,i)=>hap+((i<2)===orientation?'C':'c'));
+}
+function sample(){const products=gametes(Math.random()<0.5,Math.random()<0.5);return products[Math.floor(Math.random()*4)]}
+function bird(m,f,n){
+ const pair=i=>[m[i],f[i]].sort().join('');
+ const gray=pair(0).includes('A'),bar=pair(1).includes('B'),crest=pair(2).includes('C');
+ const traits=[gray?'grau':'hell',bar?'gebändert':'ungebändert',crest?'mit Haube':'glattköpfig'].join(', ');
+ return '<figure><svg viewBox="0 0 150 95" aria-hidden="true"><g stroke="#344440" stroke-width="2" fill="'+(gray?'#929e9f':'#ebe8d8')+'"><path d="M9 66l36-8q15-6 34-13 7-4 8-18 1-16 14-17 18-2 20 15l10 4-11 5q-2 34-34 43-24 9-48-6z"/><path d="M43 63q20-22 49-23-6 26-49 23z"/>'+(bar?'<path d="m66 48 6 13m1-16 6 12" stroke-width="4"/>':'')+(crest?'<path d="m92 17-7-13 15 8"/>':'')+'</g><circle cx="111" cy="22" r="2.7"/><path d="m74 77-2 10h-7m18-11-1 10h7" fill="none" stroke="#885d46" stroke-width="2"/></svg><figcaption><b>Jungtier '+n+'</b><br>'+traits+'<br>Keimzellen: '+m+' × '+f+'<br>Genotyp: '+[0,1,2].map(pair).join(' ')+'</figcaption></figure>';
+}
+function run(){
+ const s=states[current];let out='';
+ if(current===0){
+ const g=gametes(false,Math.random()<0.5);s.seen=[...new Set([...s.seen,...g])].sort();
+ out='<b>Vier Produkte dieser Meiose</b><p><code>'+g.join(' · ')+'</code></p>Bisher beobachtete Keimzelltypen: '+s.seen.join(', ')+'. Wiederhole den Versuch. Welche Gene bleiben zusammen?';
+ }else if(current===1){
+ const g=gametes(Boolean(s.setting),true).map(x=>x.slice(0,2));out='Ausgangslage nach DNA-Verdopplung: <code>AB · AB | ab · ab</code><p>Produkte am ersten Chromosomenpaar: <code>'+g.join(' · ')+'</code></p>Markiere die Kombinationen, die auf den beiden Ausgangschromosomen fehlten. Erkläre den Austausch zwischen zwei Nichtschwesterchromatiden.';
+ }else if(current===2){
+ const variants=['AC<b>A</b> TCA GGA','AC<b>A</b>G TCA GGA','AC TCA GGA'];out='Ausgangsallel A: <code>ACG TCA GGA</code><p>Modellvariante A*: <code>'+variants[s.setting]+'</code></p>Die Leerzeichen gliedern die Ausgangssequenz. Vergleiche Basenfolge und Länge. Unter welcher Voraussetzung könnte A* bei einem Jungtier vorkommen? Lässt sich das Aussehen aus dem Ausschnitt vorhersagen?';
+ }else{
+ out='<div class="birds">'+Array.from({length:4},(_,i)=>bird(sample(),sample(),i+1)).join('')+'</div>Vergleiche zwei Jungtiere anhand ihrer Keimzellen, Genotypen und Phänotypen. In diesem Durchgang wurden ausschließlich vorhandene Allele weitergegeben.';
+ }
+ s.result=out;el('result').innerHTML=out;
+}
+function render(){
+ const s=states[current],t=trials[current];el('title').textContent=t[0];el('task').textContent=t[1];el('run').textContent=t[2];el('prediction').value=s.note;el('result').innerHTML=s.result;
+ el('controls').replaceChildren();
+ if(choices[current].length){const label=document.createElement('label');label.textContent='Versuchsbedingung ';const select=document.createElement('select');choices[current].forEach(x=>select.add(new Option(x,x)));select.selectedIndex=s.setting;select.onchange=()=>{s.setting=select.selectedIndex;s.result='';el('result').replaceChildren()};label.append(select);el('controls').append(label)}
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+}
+trials.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t[0];b.onclick=()=>{current=i;render()};document.querySelector('nav').append(b)});
+el('prediction').oninput=e=>states[current].note=e.target.value;
+el('run').onclick=run;el('reset').onclick=()=>{states[current]={note:'',result:'',setting:0,seen:[]};render()};render();
+</script></main></html>
